@@ -148,6 +148,17 @@ _add("Prov_Fujian", [0.10,0.07,0.04,0.21,0.19,0.15,32.40,0.02,0.01,0.00,0.47,0.0
 _add("Prov_Guangdong", [0.09,0.06,0.04,0.18,0.21,0.17,36.69,0.03,0.01,0.00,0.42,0.01,0.00,0.15,0.00,0.01,0.04,0.18,0.01,46.13,0.00,15.55,0.02])
 _add("Prov_Guangxi", [0.09,0.04,0.03,0.16,0.21,0.17,38.14,0.02,0.01,0.00,0.42,0.01,0.00,0.15,0.00,0.01,0.02,0.18,0.01,46.38,0.01,13.96,0.02])
 
+# --- non-Han MDLP K23b reference populations for modeling Yunnan and Hainan ---
+_add("Tibetian_Madou", [0.35,1.19,0.41,0.75,1.6,0.22,0.09,0.11,0.03,0.07,1.85,0.24,0.02,0.53,0.07,0.26,0.08,0.7,0.03,60.85,0.06,30.38,0.11])
+_add("Naxi", [0.11,0,0,0.3,0.29,0.27,9.84,0,0,0,0.96,0,0,0.35,0,0,0,0.53,0,63.5,0,23.85,0])
+_add("Yi", [0.11,0,0,0.5,0.16,0.23,10.53,0,0,0,0.98,0,0,0.23,0.02,0,0,0.33,0,64.07,0,22.84,0])
+_add("Hmong", [0.26,0.19,0.22,0.42,0.51,0.57,37.41,0.06,0.07,0.01,0.74,0.24,0.11,0.26,0.04,0.15,0.02,0.37,0.24,48.31,0.05,9.62,0.13])
+_add("Lahu", [0.14,0.01,0,0.2,0.64,0.76,32.77,0,0,0,1.16,0,0,0.26,0,0,0,0.22,0,62.77,0,1.07,0])
+_add("Zhuang", [0.23,0.08,0.01,0.24,0.31,0.62,46.18,0.01,0.03,0.07,0.83,0,0.03,0.37,0.09,0.06,0,0.32,0.13,43.93,0.03,6.38,0.04])
+_add("Jiamao", [0.49,0.13,0.05,0.35,0.43,0.49,46.24,0.01,0.04,0.06,0.76,0.05,0.09,0.68,0.04,0.01,0.09,0.24,0.02,42.67,0.02,7,0.04])
+_add("Dai", [0.03,0,0,0.06,0.19,0.12,49.92,0,0,0,0.15,0,0,0.06,0,0,0,0.05,0,49.02,0,0.41,0])
+
+
 # --- Blended profiles for the northwestern/southwestern "other" regions ---
 def _blend(*pairs):
     v = sum(w * REF[k] for k, w in pairs)
@@ -166,9 +177,323 @@ REF["Prov_Tibet"] = _blend(
 REF["Shaannan_Blend"] = _blend(
     ("Zhongyuan_Hanzhong", 0.60), ("SW_Guangyuan", 0.40))
 
+# --- Blended profiles for modeling local admixture offset for Yunnan and Hainan ---
+REF["Hani_proxy"] = _blend(
+    ("Prov_Yunnan", 0.50), ("Lahu", 0.35))
+REF["Yunnan_indigenous"] = _blend(
+    ("Yi", 0.40),("Hani_proxy", 0.15), ("Dai", 0.15), ("Hmong", 0.10), ("Naxi", 0.05), ("Tibetian_Madou", 0.05), ("Zhuang", 0.10))
+REF["Yunnan_admixed"] = _blend(
+    ("Prov_Yunnan", 0.90), ("Yunnan_indigenous", 0.10))
+
+REF["Hainan_Li_proxy"] = _blend(
+    ("Jiamao", 0.50), ("Zhuang", 0.50))
+REF["Hainan_admixed"] = _blend(
+    ("Min_Leizhou", 0.90), ("Hainan_Li_proxy", 0.10))
+
 
 for k in REF:
     REF[k] = np.clip(REF[k], 0, None)
     REF[k] = REF[k] / REF[k].sum()
 
 print(f"Loaded {len(REF)} reference profiles.")
+
+
+# ============================================================
+# CELL 3 — Province definitions + within-group covariance
+# ============================================================
+PROVINCES = {
+    # 1982 Sichuan with 1982 Chongqing retroactively subtracted
+    "Sichuan":   (69.9, [("Chengdu_Chongqing1", 0.32, "Prov_Sichuan"),   # core Chengdu plain
+                         ("Chengdu_Chongqing2", 0.20, "SW_Nanchong"),    # east-central basin
+                         ("Chengdu_Chongqing3", 0.12, "SW_Guangan"),     # south-central
+                         ("Minjiang",          0.24, "SW_Meishan"),      # south/west, Min River valley
+                         ("Renfu",             0.07, "SW_Ziyang"),       # Tuo River valley
+                         ("Yamian",            0.05, "SW_Guangyuan")]),  # far west
+    # 1982 Chongqing
+    "Chongqing": (26.1, [("Chengdu_Chongqing", 0.85, "Prov_Chongqing"),
+                         ("Minjiang",          0.15, "SW_Meishan")]),
+    "Shandong":  (74.0, [("JiaoLiao", 0.38, "JiaoLiao_Yantai"),
+                         ("JiLu",     0.42, "JiLu_Jinan"),
+                         ("Zhongyuan", 0.20, "Zhongyuan_Heze")]),
+    "Henan":     (74.0, [("Zhongyuan", 0.88, "Zhongyuan_Zhengzhou"),
+                         ("Jin",       0.09, "Jin_Shaanxi_Yulin"),
+                         ("Jianghuai", 0.03, "Jianghuai_Huanggang")]),
+    "Hebei":     (52.0, [("JiLu",     0.87, "JiLu_Baoding"),
+                         ("Jin",       0.09, "Prov_Shanxi"),
+                         ("Beijing",   0.04, "Prov_Beijing")]),
+    "Jiangsu":   (60.0, [("Zhongyuan",       0.25, "Zhongyuan_Heze"),
+                         ("Jianghuai",       0.55, "Jianghuai_Nanjing"),
+                         ("Wu",              0.20, "Wu_Suzhou")]),
+    # Guangdong: subtract Hainan's ~4.8M Han (1982)
+    "Guangdong": (51.2, [("Yue",             0.47, "Yue_Shunde"),
+                         ("Hakka",           0.28, "Hakka_Meizhou"),
+                         ("Teochew",         0.20, "Min_Teochew"),
+                         ("Leizhou",         0.03, "Min_Leizhou"),
+                         ("Other",           0.02, "Prov_Guangdong")]),
+    # Hainan: carved out; Hainanese proxied by Min_Leizhou (Qiong-Lei group)
+    "Hainan":    (4.8,  [("Hainanese",       0.72, "Min_Leizhou"),
+                         ("Hakka",           0.12, "Hakka_Heyuan"),
+                         ("Yue",             0.05, "Yue_Shunde"),
+                         ("Li_admix_proxy",  0.11, "Hainan_admixed")]),
+    "Hunan":     (52.0, [("Xiang_New",       0.45, "Xiang_Xiangtan"),
+                         ("Xiang_Old",       0.20, "Xiang_Shaoyang"),
+                         ("SW_Mandarin",     0.25, "SW_Changde"),
+                         ("Gan",             0.05, "Gan_Youxian"),
+                         ("Hakka",           0.05, "Hakka_Yudu")]),
+    "Anhui":     (48.0, [("Zhongyuan",       0.45, "Zhongyuan_Huainan"),
+                         ("Jianghuai",       0.30, "Jianghuai_Hefei"),
+                         ("Gan",             0.15, "Gan_Susong"),
+                         ("Huizhou",         0.10, "Huizhou_Shexian")]),
+    "Hubei":     (46.0, [("Jianghuai",       0.32, "Jianghuai_Huanggang"),
+                         ("SW",              0.62, "Prov_Hubei"),
+                         ("Gan",             0.06, "Gan_Chongyang")]),
+    "Zhejiang":  (38.0, [("Taihu",    0.50, "Wu_Shaoxing"),      # northern Wu core
+                         ("Oujiang",  0.13, "Wu_Wenzhou"),      # Wenzhou (very distinct)
+                         ("Jinqu",    0.15, "Wu_Jinhua"),       # Jinhua/Quzhou
+                         ("Shangli",  0.09, "Wu_Lishui"),       # Lishui/southern Quzhou
+                         ("Taizhou",  0.13, "Wu_Taizhou")]),    # Taizhou
+    "Guangxi":   (22.0, [("SW",              0.40, "SW_Guilin"),
+                         ("Yue",             0.50, "Yue_Wuzhou"),
+                         ("Xiang",           0.10, "Xiang_Quanzhou")]),
+    "Liaoning":  (32.0, [("Liaoning",        1.00, "Prov_Liaoning")]),
+    "Jiangxi":   (32.0, [("Gan_ChangDu", 0.35, "Gan_Nanchang"),
+                         ("Gan_JiCha",   0.20, "Gan_Jian"),
+                         ("Gan_FuGuang", 0.15, "Gan_Fengcheng"),
+                         ("Hakka",       0.20, "Hakka_Yudu"),
+                         ("Wu_Min_border", 0.10, "Wu_Quzhou")]),
+    "Heilongjiang": (32.0, [("Heilongjiang", 1.00, "Prov_Heilongjiang")]),
+    "Shaanxi":   (28.0, [("Guanzhong", 0.48, "Zhongyuan_Weinan"),
+                         ("Shaannan",  0.22, "Zhongyuan_Hanzhong"),
+                         ("Jin",       0.30, "Jin_Shaanxi_Yulin")]),
+    "Shanxi":    (24.0, [("Jin",             0.80, "Prov_Shanxi"),
+                         ("Zhongyuan",       0.20, "Zhongyuan_Yuncheng")]),
+    "Fujian":    (25.0, [("Hokkien",         0.45, "Min_Hokkien"),
+                         ("Hokchew",         0.25, "Min_Hokchew"),
+                         ("Minbei",          0.10, "Min_Minbei"),
+                         ("Hakka",           0.15, "Hakka_Changting"),
+                         ("Other",           0.05, "Prov_Fujian")]),
+    "Jilin":     (22.0, [("Jilin",           1.00, "Prov_Jilin")]),
+    "Gansu":     (19.0, [("LanYin",          0.50, "LanYin_Gansu"),
+                         ("Zhongyuan",       0.50, "Zhongyuan_Tianshui")]),
+    "InnerMongolia": (17.0, [("InnerMongolia", 1.00, "Prov_InnerMongolia")]),
+    "Yunnan":    (22.0, [("SW_Kunming",      0.50, "Prov_Yunnan"),
+                         ("SW_Qujing",       0.25, "SW_Qujing"),
+                         ("SW_West",         0.15, "SW_Guangyuan"),
+                         ("Minority_Admixed", 0.10, "Yunnan_admixed")]),
+    "Guizhou":   (21.0, [("SW_North",        0.55, "SW_Bijie"),
+                         ("SW_Central",      0.30, "Prov_Chongqing"),
+                         ("SW_South",        0.15, "SW_Guilin")]),
+    "Beijing":   (9.0,  [("Beijing",         1.00, "Prov_Beijing")]),
+    "Shanghai":  (11.0, [("Shanghai",        1.00, "Prov_Shanghai")]),
+    "Xinjiang":  (5.3,  [("Xinjiang",        1.00, "Prov_Xinjiang")]),
+    "Qinghai":   (2.4,  [("Qinghai",         1.00, "Prov_Qinghai")]),
+    "Ningxia":   (3.2,  [("Ningxia",         1.00, "Prov_Ningxia")]),
+    "Tibet":     (0.9,  [("Tibet",           1.00, "Prov_Tibet")]),
+}
+print(f"{len(PROVINCES)} provinces, total Han pop weight = "
+      f"{sum(p[0] for p in PROVINCES.values()):.1f} M")
+
+# ---------------------------------------------------------------------------
+# Within-group covariance (23x23, proportion units).
+# Fallback is isotropic with marginal SD = 0.005 (~0.5 pp per component).
+# The sum-zero fix in draw_ancestry removes the renormalization bias.
+# ---------------------------------------------------------------------------
+def default_within_group_cov(marginal_sd=0.005):
+    return np.eye(len(COMPONENTS)) * (marginal_sd ** 2)
+
+WITHIN_GROUP_COV = default_within_group_cov(0.005)   # <-- override with real Sigma
+print(f"WITHIN_GROUP_COV: mean diag SD ~ "
+      f"{np.sqrt(np.diag(WITHIN_GROUP_COV)).mean():.4f}")
+
+
+# ============================================================
+# CELL 4 — Simulation functions (sum-zero + big-three constraint)
+# ============================================================
+BIG3 = ["South_East_Asian", "Austronesian", "Tungus-Altaic"]
+BIG3_IDX = [COMPONENTS.index(c) for c in BIG3]
+
+# Profiles whose distinctive small-component composition should be
+# preserved even when a global big3_center is set.
+SPECIAL_PROFILES = {
+    "Prov_InnerMongolia", "Prov_Gansu", "Prov_Xinjiang",
+    "Prov_Qinghai", "Prov_Ningxia", "Prov_Tibet",
+    "LanYin_Gansu", "Zhongyuan_Tianshui", "Zhongyuan_Weinan",
+    "Jin_Shaanxi_Yulin", "Jin_Shanxi_Lvliang",
+}
+
+def _largest_remainder(total, shares):
+    shares = np.asarray(shares, dtype=float)
+    shares = shares / shares.sum()
+    raw = total * shares
+    counts = np.floor(raw).astype(int)
+    remainder = total - counts.sum()
+    if remainder > 0:
+        order = np.argsort(-(raw - counts))
+        counts[order[:remainder]] += 1
+    return counts
+
+def allocate_province_counts(n):
+    provs = list(PROVINCES.keys())
+    pops = np.array([PROVINCES[p][0] for p in provs], dtype=float)
+    shares = pops / pops.sum()
+    counts = _largest_remainder(n, shares)
+    assert counts.sum() == n
+    return dict(zip(provs, counts)), dict(zip(provs, shares))
+
+def allocate_dialect_counts(prov, n_prov):
+    groups = PROVINCES[prov][1]
+    names  = [g[0] for g in groups]
+    shares = np.array([g[1] for g in groups], dtype=float)
+    shares = shares / shares.sum()
+    counts = _largest_remainder(n_prov, shares)
+    assert counts.sum() == n_prov, (prov, n_prov, counts.sum())
+    return [(names[i], groups[i][2], shares[i], int(counts[i]))
+            for i in range(len(groups))]
+
+def _resolve_cov(cov, profile_key):
+    if cov is None: return None
+    if isinstance(cov, dict):
+        if profile_key in cov: return cov[profile_key]
+        if "_pooled" in cov: return cov["_pooled"]
+        return next(iter(cov.values()))
+    return cov
+
+def draw_ancestry(profile_key, rng, cov=None, scale=1.0,
+                  big3_center=None, big3_sd=0.005, big3_floor=0.97):
+    """
+    Draw one individual's 23-component vector.
+    Stage 1: sum-zero noise around mu (Candidate-2 fix).
+    Stage 2: rescale big-three sum to a narrow band around a target.
+    """
+    mu = np.clip(REF[profile_key], 1e-6, None)
+    Sigma = _resolve_cov(cov, profile_key)
+    if Sigma is None:
+        return mu / mu.sum()
+
+    # Stage 1: sum-zero noise
+    eps = rng.multivariate_normal(np.zeros(len(mu)), Sigma * (scale ** 2))
+    eps -= eps.mean()
+    v = np.clip(mu + eps, 0.0, None)
+    v /= v.sum()
+
+    # Stage 2: constrain big-three sum
+    if big3_center is None or profile_key in SPECIAL_PROFILES:
+        center = mu[BIG3_IDX].sum()
+    else:
+        center = big3_center
+    target = rng.normal(center, big3_sd)
+    target = max(target, big3_floor)
+    target = min(target, 1.0 - 1e-6)
+
+    current = v[BIG3_IDX].sum()
+    if current > 0:
+        v[BIG3_IDX] *= target / current
+    rest_mask = np.ones(len(v), dtype=bool); rest_mask[BIG3_IDX] = False
+    rest = v[rest_mask].sum()
+    if rest > 0:
+        v[rest_mask] *= (1.0 - target) / rest
+    v = np.clip(v, 0.0, None)
+    return v / v.sum()
+
+def simulate_genotypes(comps, n_snp=20000, seed=42, sparsity=0.5):
+    rng = np.random.default_rng(seed + 1)
+    n, k = comps.shape
+    beta = rng.normal(0, 0.5, size=(n_snp, k))
+    beta[rng.random((n_snp, k)) < sparsity] = 0.0
+    intercept = rng.normal(0, 0.3, size=n_snp)
+    comps_c = comps - comps.mean(axis=0, keepdims=True)
+    p = 1.0 / (1.0 + np.exp(-(comps_c @ beta.T + intercept)))
+    return rng.binomial(2, np.clip(p, 0.01, 0.99)).astype(np.int8)
+
+def run_simulation(n=5000, n_snp=0, seed=42,
+                   cov=None, scale=1.0,
+                   big3_center=None, big3_sd=0.005, big3_floor=0.97,
+                   out_prefix="han_simulated", verbose=True):
+    rng = np.random.default_rng(seed)
+    prov_counts, prov_shares = allocate_province_counts(n)
+
+    meta_rows, comps_list = [], []
+    indiv = 0
+    for prov, n_prov in prov_counts.items():
+        if n_prov == 0: continue
+        for dialect, profile_key, share, n_dial in \
+                allocate_dialect_counts(prov, n_prov):
+            for _ in range(n_dial):
+                comps_list.append(
+                    draw_ancestry(profile_key, rng, cov=cov, scale=scale,
+                                  big3_center=big3_center,
+                                  big3_sd=big3_sd, big3_floor=big3_floor))
+                meta_rows.append({"individual": indiv, "province": prov,
+                                  "dialect": dialect, "profile_key": profile_key,
+                                  "prov_share": prov_shares[prov],
+                                  "dialect_share": share})
+                indiv += 1
+
+    meta = pd.DataFrame(meta_rows)
+    comps = np.vstack(comps_list)
+    anc = pd.DataFrame(comps * 100.0, columns=COMPONENTS)
+    anc.insert(0, "dialect",  meta["dialect"].values)
+    anc.insert(0, "province", meta["province"].values)
+    anc.insert(0, "individual", meta["individual"].values)
+
+    G = None
+    if n_snp > 0:
+        G = simulate_genotypes(comps, n_snp=n_snp, seed=seed)
+
+    anc.to_csv(f"{out_prefix}_ancestry.csv", index=False, float_format="%.4f")
+    meta.to_csv(f"{out_prefix}_meta.csv", index=False, float_format="%.4f")
+    if G is not None: np.save(f"{out_prefix}_genotypes.npy", G)
+
+    if verbose:
+        print(f"Total individuals: {len(meta)}\n")
+        print("Province counts (target vs realized):")
+        tbl = (meta.groupby("province").size().rename("realized").to_frame()
+               .join(pd.Series(prov_counts, name="target"))
+               .join(pd.Series(prov_shares, name="share").round(5)))
+        print(tbl.sort_values("target", ascending=False).to_string())
+
+        # Big-three diagnostic
+        big3_sum = anc[BIG3].sum(axis=1)
+        print(f"\nBig-three (SEA+Austro+TA) sum: mean={big3_sum.mean():.2f}%, "
+              f"SD={big3_sum.std():.2f}, min={big3_sum.min():.2f}, "
+              f"max={big3_sum.max():.2f}")
+        print(f"Samples below 97%: {(big3_sum < 97).sum()} "
+              f"({100*(big3_sum < 97).mean():.1f}%)")
+
+        SEA = "South_East_Asian"
+        total_pop = sum(p[0] for p in PROVINCES.values())
+        frame_sea = sum((pop*share/total_pop)*REF[key][COMPONENTS.index(SEA)]
+                        for prov,(pop,groups) in PROVINCES.items()
+                        for _,share,key in groups)
+        print(f"\nFrame-weighted SEA mean: {frame_sea*100:.3f}%")
+        print(f"Realized simulated SEA mean: {anc[SEA].mean():.3f}%")
+
+        print(f"\nWrote: {out_prefix}_ancestry.csv, {out_prefix}_meta.csv"
+              + (f", {out_prefix}_genotypes.npy" if G is not None else ""))
+
+    return meta, anc, G
+
+print("Functions defined.")
+
+# ============================================================
+# CELL 5 — Run it
+# ============================================================
+N_INDIVIDUALS = 1000
+N_SNPS        = 0
+SEED          = 42
+PREFIX        = "han_simulated"
+SCALE         = 1.0
+
+meta, anc, G = run_simulation(
+    n=N_INDIVIDUALS, n_snp=N_SNPS, seed=SEED,
+    cov=WITHIN_GROUP_COV, scale=SCALE,
+    big3_center=0.985,   # target 98.5% big-three sum
+    big3_sd=0.005,       # ±0.5 pp band around target
+    big3_floor=0.97,     # hard floor at 97%
+    out_prefix=PREFIX, verbose=True,
+)
+
+print("\n--- Ancestry preview ---")
+display(anc.iloc[:5, :8])
+print("\n--- Metadata preview ---")
+display(meta.head())
