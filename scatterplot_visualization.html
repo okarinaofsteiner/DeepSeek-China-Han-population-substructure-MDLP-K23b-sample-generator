@@ -1,0 +1,198 @@
+<!-- Vibe coded using Claude: https://claude.ai/chat/1b0df357-6e16-41b9-b30d-fa0c1c1f60d7 -->
+<!-- Run in https://codeshack.io/html-viewer/ for easy visualiation -->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scatter explorer</title>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 16px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-bottom: 12px; }
+    label { display: flex; gap: 6px; align-items: center; }
+    #chart { width: 100%; height: 600px; }
+    #status { color: #666; font-size: 0.9em; }
+  </style>
+</head>
+<body>
+  <div class="controls">
+    <label>X: <select id="xSel"></select></label>
+    <label>Y: <select id="ySel"></select></label>
+    <label>Color: <select id="cSel"></select></label>
+    <label>Color as:
+      <select id="kindSel">
+        <option value="auto">Auto-detect</option>
+        <option value="categorical">Discrete labels</option>
+        <option value="continuous">Continuous scale</option>
+      </select>
+    </label>
+    <label>Drag mode:
+      <select id="modeSel">
+        <option value="zoom">Box zoom</option>
+        <option value="pan">Pan</option>
+      </select>
+    </label>
+    <!-- Fallback: lets you pick the CSV manually if data.csv can't be fetched -->
+    <input type="file" id="fileInput" accept=".csv" style="display:none">
+    <span id="status"></span>
+  </div>
+  <div id="chart"></div>
+
+  <script>
+    const CSV_URL = 'data.csv';   // put your CSV next to this page, or change the path
+    let rows = [], columns = [];
+
+    const xSel = document.getElementById('xSel');
+    const ySel = document.getElementById('ySel');
+    const cSel = document.getElementById('cSel');
+    const kindSel = document.getElementById('kindSel');
+    const modeSel = document.getElementById('modeSel');
+    const fileInput = document.getElementById('fileInput');
+    const status = document.getElementById('status');
+
+    function load(parsed) {
+      rows = parsed.data.filter(r => Object.keys(r).length > 1);
+      columns = parsed.meta.fields;
+      fillSelect(xSel, columns, columns[0]);
+      fillSelect(ySel, columns, columns[1] || columns[0]);
+      fillSelect(cSel, ['(none)', ...columns], '(none)');
+      status.textContent = `${rows.length} samples, ${columns.length} variables. ` +
+        'Scroll to zoom, drag to box-zoom, double-click to reset.';
+      draw(true);
+    }
+
+    function fillSelect(sel, options, selected) {
+      sel.innerHTML = '';
+      options.forEach(o => sel.add(new Option(o, o)));
+      sel.value = selected;
+    }
+
+    // In auto mode, numeric columns with at most this many distinct values
+    // (and any non-numeric column) are treated as discrete labels.
+    const MAX_AUTO_CATEGORIES = 40;
+    const SYMBOLS = ['circle', 'square', 'diamond', 'triangle-up', 'cross', 'x'];
+
+    // Works for any number of categories: hue steps by the golden angle so
+    // neighboring indices are far apart on the color wheel, and lightness
+    // cycles through three levels to separate colors that land near each other.
+    function categoryColor(i) {
+      const hue = (i * 137.508) % 360;
+      const light = [45, 62, 35][i % 3];
+      return `hsl(${hue.toFixed(1)}, 70%, ${light}%)`;
+    }
+
+    function isCategorical(cVar) {
+      if (kindSel.value === 'categorical') return true;
+      if (kindSel.value === 'continuous') return false;
+      const vals = rows.map(r => r[cVar]);
+      if (vals.some(v => v !== null && typeof v !== 'number')) return true;
+      return new Set(vals).size <= MAX_AUTO_CATEGORIES;
+    }
+
+    function draw(resetView) {
+      const xVar = xSel.value, yVar = ySel.value, cVar = cSel.value;
+      const base = { mode: 'markers', type: 'scattergl' };
+      let traces;
+      let showLegend = false;
+
+      if (cVar === '(none)') {
+        traces = [{
+          ...base,
+          x: rows.map(r => r[xVar]),
+          y: rows.map(r => r[yVar]),
+          marker: { size: 7, opacity: 0.75 },
+          text: rows.map((r, i) => `sample ${i}`),
+          hovertemplate: `%{text}<br>${xVar}: %{x}<br>${yVar}: %{y}<extra></extra>`
+        }];
+
+      } else if (isCategorical(cVar)) {
+        // One trace per distinct value: own color, own legend entry
+        const groups = new Map();
+        rows.forEach((r, i) => {
+          const key = r[cVar] ?? '(missing)';
+          if (!groups.has(key)) groups.set(key, []);
+          groups.get(key).push(i);
+        });
+        const keys = [...groups.keys()].sort((a, b) =>
+          String(a).localeCompare(String(b), undefined, { numeric: true }));
+
+        traces = keys.map((key, j) => {
+          const idx = groups.get(key);
+          return {
+            ...base,
+            x: idx.map(i => rows[i][xVar]),
+            y: idx.map(i => rows[i][yVar]),
+            name: `${key} (${idx.length})`,
+            marker: {
+              size: 7,
+              opacity: 0.85,
+              color: categoryColor(j),
+              symbol: SYMBOLS[j % SYMBOLS.length]   // second cue besides color
+            },
+            text: idx.map(i => `sample ${i}`),
+            hovertemplate: `%{text}<br>${cVar}: ${key}<br>${xVar}: %{x}<br>${yVar}: %{y}<extra></extra>`
+          };
+        });
+        showLegend = true;
+
+      } else {
+        // Continuous variable: single trace with a color scale
+        traces = [{
+          ...base,
+          x: rows.map(r => r[xVar]),
+          y: rows.map(r => r[yVar]),
+          marker: {
+            size: 7,
+            opacity: 0.75,
+            color: rows.map(r => r[cVar]),
+            colorscale: 'Viridis',
+            showscale: true,
+            colorbar: { title: cVar }
+          },
+          text: rows.map((r, i) => `sample ${i}`),
+          hovertemplate: `%{text}<br>${cVar}: %{marker.color}<br>${xVar}: %{x}<br>${yVar}: %{y}<extra></extra>`
+        }];
+      }
+
+      const layout = {
+        xaxis: { title: xVar },
+        yaxis: { title: yVar },
+        dragmode: modeSel.value,
+        margin: { t: 20 },
+        showlegend: showLegend,
+        legend: { title: { text: cVar + '<br><sub>click to hide, double-click to isolate</sub>' } },
+        // Changing this value tells Plotly to reset the view when variables change
+        uirevision: resetView ? Math.random() : 'keep'
+      };
+
+      Plotly.react('chart', traces, layout, { scrollZoom: true, responsive: true });
+    }
+
+    [xSel, ySel, cSel, kindSel].forEach(s =>
+      s.addEventListener('change', () => draw(s === xSel || s === ySel)));
+    modeSel.addEventListener('change', () => Plotly.relayout('chart', { dragmode: modeSel.value }));
+
+    function parseCsv(source) {
+      Papa.parse(source, {
+        header: true,
+        dynamicTyping: true,     // numbers become numbers
+        skipEmptyLines: true,
+        complete: load
+      });
+    }
+
+    fileInput.addEventListener('change', e => parseCsv(e.target.files[0]));
+
+    fetch(CSV_URL)
+      .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then(parseCsv)
+      .catch(() => {
+        status.textContent = `Couldn't load ${CSV_URL}. Choose a CSV file: `;
+        fileInput.style.display = 'inline';
+      });
+  </script>
+</body>
+</html>
