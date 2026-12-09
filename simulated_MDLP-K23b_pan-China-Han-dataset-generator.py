@@ -185,13 +185,25 @@ REF["Yunnan_indigenous"] = _blend(
 REF["Yunnan_admixed"] = _blend(
     ("Prov_Yunnan", 0.90), ("Yunnan_indigenous", 0.10))
 
+# Guangxi REF entries
+# ---------------------------------------------------------------------------
+# Goulou: Yue_Wuzhou is a Teng County sample, which is a Goulou locality.
+
+# Yongxun: no Yongxun profile available. Yue_Enping (Siyi, Guangdong) is a placeholder baseline; blend with Zhuang to approximate the documented Kra-Dai admixture in Guangxi Yue speakers. 
+# https://www.researchgate.net/journal/BMC-Biology-1741-7007/publication/378772566_Differentiated_adaptative_genetic_architecture_and_language-related_demographical_history_in_South_China_inferred_from_619_genomes_from_56_populations/links/65e934e8c3b52a11701bad17/Differentiated-adaptative-genetic-architecture-and-language-related-demographical-history-in-South-China-inferred-from-619-genomes-from-56-populations.pdf
+REF["Guangxi_Yue_Yongxun"] = _blend(("Yue_Enping", 0.70), ("Zhuang", 0.30))
+# Pinghua: SW_Guilin is a Mandarin placeholder; the 2024 GPH study estimates ~43% Zhuang-related ancestry, so blend accordingly.
+REF["Guangxi_Pinghua"] = _blend(("SW_Guilin", 0.57), ("Zhuang", 0.43))
+
+
 REF["Hainan_Li_proxy"] = _blend(
     ("Jiamao", 0.50), ("Zhuang", 0.50))
 # Dialect-specific admixture rates (Deepseek cited this: https://www.nature.com/articles/s41431-020-0599-7#1)
 REF["Hainan_Hainanese"] = _blend(("Min_Leizhou", 0.55), ("Hainan_Li_proxy", 0.45))
-REF["Hainan_Hakka"]     = _blend(("Hakka_Heyuan", 0.65), ("Hainan_Li_proxy", 0.35))
-REF["Hainan_Yue"]       = _blend(("Yue_Shunde",   0.85), ("Hainan_Li_proxy", 0.15))
-REF["Hainan_Other"]     = _blend(("Prov_Guangdong", 0.80), ("Hainan_Li_proxy", 0.20))
+#REF["Hainan_Hakka"]     = _blend(("Hakka_Heyuan", 0.65), ("Hainan_Li_proxy", 0.35))
+#REF["Hainan_Yue"]       = _blend(("Yue_Shunde",   0.85), ("Hainan_Li_proxy", 0.15))
+#REF["Hainan_Other"]     = _blend(("Prov_Guangdong", 0.80), ("Hainan_Li_proxy", 0.20))
+REF["Hainan_Other"]     = _blend(("Prov_Guangdong", 0.90), ("Hainan_Li_proxy", 0.10))
 
 
 for k in REF:
@@ -205,94 +217,95 @@ print(f"Loaded {len(REF)} reference profiles.")
 # CELL 3 — Province definitions + within-group covariance
 # ============================================================
 PROVINCES = {
-    # 1982 Sichuan with 1982 Chongqing retroactively subtracted
-    "Sichuan":   (69.9, [("Chengdu_Chongqing1", 0.32, "Prov_Sichuan"),   # core Chengdu plain
-                         ("Chengdu_Chongqing2", 0.20, "SW_Nanchong"),    # east-central basin
-                         ("Chengdu_Chongqing3", 0.12, "SW_Guangan"),     # south-central
-                         ("Minjiang",          0.24, "SW_Meishan"),      # south/west, Min River valley
-                         ("Renfu",             0.07, "SW_Ziyang"),       # Tuo River valley
-                         ("Yamian",            0.05, "SW_Guangyuan")]),  # far west
-    # 1982 Chongqing
-    "Chongqing": (26.1, [("Chengdu_Chongqing", 0.85, "Prov_Chongqing"),
-                         ("Minjiang",          0.15, "SW_Meishan")]),
-    "Shandong":  (74.0, [("JiaoLiao", 0.38, "JiaoLiao_Yantai"),
-                         ("JiLu",     0.42, "JiLu_Jinan"),
-                         ("Zhongyuan", 0.20, "Zhongyuan_Heze")]),
-    "Henan":     (74.0, [("Zhongyuan", 0.88, "Zhongyuan_Zhengzhou"),
-                         ("Jin",       0.09, "Jin_Shaanxi_Yulin"),
-                         ("Jianghuai", 0.03, "Jianghuai_Huanggang")]),
-    "Hebei":     (52.0, [("JiLu",     0.87, "JiLu_Baoding"),
-                         ("Jin",       0.09, "Prov_Shanxi"),
-                         ("Beijing",   0.04, "Prov_Beijing")]),
+    # Sichuan with 1982 Chongqing retroactively subtracted
+    "Sichuan":   (69.9, [("SC_Chengdu_Chongqing1", 0.32, "Prov_Sichuan"),   # core Chengdu plain
+                         ("SC_Chengdu_Chongqing2", 0.20, "SW_Nanchong"),    # east-central basin
+                         ("SC_Chengdu_Chongqing3", 0.12, "SW_Guangan"),     # south-central
+                         ("SC_Minjiang",          0.24, "SW_Meishan"),      # south/west, Min River valley
+                         ("SC_Renfu",             0.07, "SW_Ziyang"),       # Tuo River valley
+                         ("SC_Yamian",            0.05, "SW_Guangyuan")]),  # far west
+    # 1982 Chongqing retroactive
+    "Chongqing": (26.1, [("CQ_Chengdu_Chongqing", 0.85, "Prov_Chongqing"),
+                         ("CQ_Minjiang",          0.15, "SW_Meishan")]),
+    "Shandong":  (74.0, [("SD_JiaoLiao", 0.38, "JiaoLiao_Yantai"),
+                         ("SD_JiLu",     0.42, "JiLu_Jinan"),
+                         ("SD_Zhongyuan", 0.20, "Zhongyuan_Heze")]),
+    "Henan":     (74.0, [("HEN_Zhongyuan", 0.88, "Zhongyuan_Zhengzhou"),
+                         ("HEN_Jin",       0.09, "Jin_Shaanxi_Yulin"),
+                         ("HEN_Jianghuai", 0.03, "Jianghuai_Huanggang")]),
+    "Hebei":     (52.0, [("HEB_JiLu",     0.87, "JiLu_Baoding"),
+                         ("HEB_Jin",       0.09, "Prov_Shanxi"),
+                         ("HEB_Beijing",   0.04, "Prov_Beijing")]),
     # revision to Zhongyuan proxy
-    "Jiangsu":   (60.0, [("Zhongyuan",   0.25, "Zhongyuan_Huainan"),
-                         ("Jianghuai_Hongchao",   0.45, "Jianghuai_Nanjing"),
-                         ("Jianghuai_Nantong",   0.45, "Jianghuai_Nanjing"),
-                         ("Wu_Suzhou",   0.12, "Wu_Suzhou"),
-                         ("Wu_Changzhou", 0.08, "Wu_Changzhou")]),
+    "Jiangsu":   (60.0, [("JS_Zhongyuan",   0.25, "Zhongyuan_Huainan"),
+                         ("JS_Jianghuai_Hongchao",   0.45, "Jianghuai_Nanjing"),
+                         ("JS_Jianghuai_Nantong",   0.45, "Jianghuai_Nanjing"),
+                         ("JS_Wu_Suzhou",   0.12, "Wu_Suzhou"),
+                         ("JS_Wu_Changzhou", 0.08, "Wu_Changzhou")]),
     # Guangdong: subtract Hainan's ~4.8M Han (1982)
-    "Guangdong": (51.2, [("Yue",             0.47, "Yue_Shunde"),
-                         ("Hakka",           0.28, "Hakka_Meizhou"),
-                         ("Teochew",         0.20, "Min_Teochew"),
-                         ("Leizhou",         0.03, "Min_Leizhou"),
-                         ("Other",           0.02, "Prov_Guangdong")]),
+    "Guangdong": (51.2, [("GD_Yue",             0.47, "Yue_Shunde"),
+                         ("GD_Hakka",           0.28, "Hakka_Meizhou"),
+                         ("GD_Teochew",         0.20, "Min_Teochew"),
+                         ("GD_Leizhou",         0.03, "Min_Leizhou"),
+                         ("GD_Other",           0.02, "Prov_Guangdong")]),
     # Hainan: carved out; revised proxy
-    "Hainan":    (4.8,  [("Hainanese",       0.72, "Hainan_Hainanese"),
-                         ("Hakka",           0.12, "Hainan_Hakka"),
-                         ("Yue",             0.05, "Hainan_Yue"),
-                         ("Other",           0.11, "Hainan_Other")]),
-                         ("Li_admix_proxy",  0.11, "Hainan_admixed")]),
-    "Hunan":     (52.0, [("Xiang_New",       0.45, "Xiang_Xiangtan"),
-                         ("Xiang_Old",       0.20, "Xiang_Shaoyang"),
-                         ("SW_Mandarin",     0.25, "SW_Changde"),
-                         ("Gan",             0.05, "Gan_Youxian"),
-                         ("Hakka",           0.05, "Hakka_Yudu")]),
+    "Hainan":    (4.8,  [("HAN_Hainanese",       0.72, "Hainan_Hainanese"),
+                         ("HAN_Other",           0.28, "Hainan_Other")]),
+    "Hunan":     (52.0, [("HUN_Xiang_New",       0.45, "Xiang_Xiangtan"),
+                         ("HUN_Xiang_Old",       0.20, "Xiang_Shaoyang"),
+                         ("HUN_SW_Mandarin",     0.25, "SW_Changde"),
+                         ("HUN_Gan",             0.05, "Gan_Youxian"),
+                         ("HUN_Hakka",           0.05, "Hakka_Yudu")]),
     # revision to Anhui
-    "Anhui":     (48.0, [("Zhongyuan",   0.45, "Zhongyuan_Huainan"),
-                         ("Jianghuai_Hongchao", 0.24, "Jianghuai_Hefei"),
-                         ("Jianghuai_Huangxiao", 0.05, "Jianghuai_Huanggang"),
-                         ("Gan",         0.14, "Gan_Susong"),
-                         ("Wu_Xuancheng", 0.06, "Wu_Quzhou"),   # proxy; no Anhui Wu profile
-                         ("Huizhou",     0.06, "Huizhou_Shexian")]),
-    "Hubei":     (46.0, [("Jianghuai",       0.32, "Jianghuai_Huanggang"),
-                         ("SW",              0.62, "Prov_Hubei"),
-                         ("Gan",             0.06, "Gan_Chongyang")]),
-    "Zhejiang":  (38.0, [("Taihu",    0.50, "Wu_Shaoxing"),      # northern Wu core
-                         ("Oujiang",  0.13, "Wu_Wenzhou"),      # Wenzhou (very distinct)
-                         ("Jinqu",    0.15, "Wu_Jinhua"),       # Jinhua/Quzhou
-                         ("Shangli",  0.09, "Wu_Lishui"),       # Lishui/southern Quzhou
-                         ("Taizhou",  0.13, "Wu_Taizhou")]),    # Taizhou
-    "Guangxi":   (22.0, [("SW",              0.40, "SW_Guilin"),
-                         ("Yue",             0.50, "Yue_Wuzhou"),
-                         ("Xiang",           0.10, "Xiang_Quanzhou")]),
+    "Anhui":     (48.0, [("AH_Zhongyuan",   0.45, "Zhongyuan_Huainan"),
+                         ("AH_Jianghuai_Hongchao", 0.24, "Jianghuai_Hefei"),
+                         ("AH_Jianghuai_Huangxiao", 0.05, "Jianghuai_Huanggang"),
+                         ("AH_Gan",         0.14, "Gan_Susong"),
+                         ("AH_Wu_Xuancheng", 0.06, "Wu_Quzhou"),   # proxy; no Anhui Wu profile
+                         ("AH_Huizhou",     0.06, "Huizhou_Shexian")]),
+    "Hubei":     (46.0, [("HUB_Jianghuai",       0.32, "Jianghuai_Huanggang"),
+                         ("HUB_SW",              0.62, "Prov_Hubei"),
+                         ("HUB_Gan",             0.06, "Gan_Chongyang")]),
+    "Zhejiang":  (38.0, [("ZJ_Taihu",    0.50, "Wu_Shaoxing"),      # northern Wu core
+                         ("ZJ_Oujiang",  0.13, "Wu_Wenzhou"),      # Wenzhou (very distinct)
+                         ("ZJ_Jinqu",    0.15, "Wu_Jinhua"),       # Jinhua/Quzhou
+                         ("ZJ_Shangli",  0.09, "Wu_Lishui"),       # Lishui/southern Quzhou
+                         ("ZJ_Taizhou",  0.13, "Wu_Taizhou")]),    # Taizhou
+    # Updated Guangxi model
+    "Guangxi":   (22.5, [("GX_Yue_Goulou",   0.32, "Yue_Wuzhou"),            # direct Goulou sample
+                         ("GX_Yue_Yongxun",  0.13, "Guangxi_Yue_Yongxun"),   # placeholder + Zhuang
+                         ("GX_SW_Mandarin",  0.26, "SW_Guilin"),             # Gui-Liu, not heavily admixed beyond model
+                         ("GX_Hakka",        0.16, "Hakka_Meizhou"),         # Guangdong-derived Guangxi Hakka
+                         ("GX_Pinghua",      0.09, "Guangxi_Pinghua"),       # placeholder + Zhuang
+                         ("GX_Xiang",        0.03, "Xiang_Quanzhou")]),        # northern border counties
     "Liaoning":  (32.0, [("Liaoning",        1.00, "Prov_Liaoning")]),
-    "Jiangxi":   (32.0, [("Gan_ChangDu", 0.35, "Gan_Nanchang"),
-                         ("Gan_JiCha",   0.20, "Gan_Jian"),
-                         ("Gan_FuGuang", 0.15, "Gan_Fengcheng"),
-                         ("Hakka",       0.20, "Hakka_Yudu"),
-                         ("Wu_Min_border", 0.10, "Wu_Quzhou")]),
+    "Jiangxi":   (32.0, [("JX_Gan_ChangDu", 0.35, "Gan_Nanchang"),
+                         ("JX_Gan_JiCha",   0.20, "Gan_Jian"),
+                         ("JX_Gan_FuGuang", 0.15, "Gan_Fengcheng"),
+                         ("JX_Hakka",       0.20, "Hakka_Yudu"),
+                         ("JX_Wu_Min_border", 0.10, "Wu_Quzhou")]),
     "Heilongjiang": (32.0, [("Heilongjiang", 1.00, "Prov_Heilongjiang")]),
-    "Shaanxi":   (28.0, [("Guanzhong", 0.48, "Zhongyuan_Weinan"),
-                         ("Shaannan",  0.22, "Zhongyuan_Hanzhong"),
-                         ("Jin",       0.30, "Jin_Shaanxi_Yulin")]),
-    "Shanxi":    (24.0, [("Jin",             0.80, "Prov_Shanxi"),
-                         ("Zhongyuan",       0.20, "Zhongyuan_Yuncheng")]),
-    "Fujian":    (25.0, [("Hokkien",         0.45, "Min_Hokkien"),
-                         ("Hokchew",         0.25, "Min_Hokchew"),
-                         ("Minbei",          0.10, "Min_Minbei"),
-                         ("Hakka",           0.15, "Hakka_Changting"),
-                         ("Other",           0.05, "Prov_Fujian")]),
+    "Shaanxi":   (28.0, [("SX_Guanzhong", 0.48, "Zhongyuan_Weinan"),
+                         ("SX_Shaannan",  0.22, "Zhongyuan_Hanzhong"),
+                         ("SX_Jin",       0.30, "Jin_Shaanxi_Yulin")]),
+    "Shanxi":    (24.0, [("SW_Jin",             0.80, "Prov_Shanxi"),
+                         ("SW_Zhongyuan",       0.20, "Zhongyuan_Yuncheng")]),
+    "Fujian":    (25.0, [("FJ_Hokkien",         0.45, "Min_Hokkien"),
+                         ("FJ_Hokchew",         0.25, "Min_Hokchew"),
+                         ("FJ_Minbei",          0.10, "Min_Minbei"),
+                         ("FJ_Hakka",           0.15, "Hakka_Changting"),
+                         ("FJ_Other",           0.05, "Prov_Fujian")]),
     "Jilin":     (22.0, [("Jilin",           1.00, "Prov_Jilin")]),
-    "Gansu":     (19.0, [("LanYin",          0.50, "LanYin_Gansu"),
-                         ("Zhongyuan",       0.50, "Zhongyuan_Tianshui")]),
+    "Gansu":     (19.0, [("GS_LanYin",          0.50, "LanYin_Gansu"),
+                         ("GS_Zhongyuan",       0.50, "Zhongyuan_Tianshui")]),
     "InnerMongolia": (17.0, [("InnerMongolia", 1.00, "Prov_InnerMongolia")]),
-    "Yunnan":    (22.0, [("SW_Kunming",      0.50, "Prov_Yunnan"),
-                         ("SW_Qujing",       0.25, "SW_Qujing"),
-                         ("SW_West",         0.15, "SW_Guangyuan"),
-                         ("Minority_Admixed", 0.10, "Yunnan_admixed")]),
-    "Guizhou":   (21.0, [("SW_North",        0.55, "SW_Bijie"),
-                         ("SW_Central",      0.30, "Prov_Chongqing"),
-                         ("SW_South",        0.15, "SW_Guilin")]),
+    "Yunnan":    (22.0, [("YUN_SW_Kunming",      0.50, "Prov_Yunnan"),
+                         ("YUN_SW_Qujing",       0.25, "SW_Qujing"),
+                         ("YUN_SW_West",         0.15, "SW_Guangyuan"),
+                         ("YUN_Minority_Admixed", 0.10, "Yunnan_admixed")]),
+    "Guizhou":   (21.0, [("GZ_SW_North",        0.55, "SW_Bijie"),
+                         ("GZ_SW_Central",      0.30, "Prov_Chongqing"),
+                         ("GZ_SW_South",        0.15, "SW_Guilin")]),
     "Beijing":   (9.0,  [("Beijing",         1.00, "Prov_Beijing")]),
     "Shanghai":  (11.0, [("Shanghai",        1.00, "Prov_Shanghai")]),
     "Xinjiang":  (5.3,  [("Xinjiang",        1.00, "Prov_Xinjiang")]),
@@ -300,6 +313,7 @@ PROVINCES = {
     "Ningxia":   (3.2,  [("Ningxia",         1.00, "Prov_Ningxia")]),
     "Tibet":     (0.9,  [("Tibet",           1.00, "Prov_Tibet")]),
 }
+
 print(f"{len(PROVINCES)} provinces, total Han pop weight = "
       f"{sum(p[0] for p in PROVINCES.values()):.1f} M")
 
