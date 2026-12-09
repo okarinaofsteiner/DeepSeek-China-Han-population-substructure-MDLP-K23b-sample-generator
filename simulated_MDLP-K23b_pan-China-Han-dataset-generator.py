@@ -187,8 +187,11 @@ REF["Yunnan_admixed"] = _blend(
 
 REF["Hainan_Li_proxy"] = _blend(
     ("Jiamao", 0.50), ("Zhuang", 0.50))
-REF["Hainan_admixed"] = _blend(
-    ("Min_Leizhou", 0.90), ("Hainan_Li_proxy", 0.10))
+# Dialect-specific admixture rates (Deepseek cited this: https://www.nature.com/articles/s41431-020-0599-7#1)
+REF["Hainan_Hainanese"] = _blend(("Min_Leizhou", 0.55), ("Hainan_Li_proxy", 0.45))
+REF["Hainan_Hakka"]     = _blend(("Hakka_Heyuan", 0.65), ("Hainan_Li_proxy", 0.35))
+REF["Hainan_Yue"]       = _blend(("Yue_Shunde",   0.85), ("Hainan_Li_proxy", 0.15))
+REF["Hainan_Other"]     = _blend(("Prov_Guangdong", 0.80), ("Hainan_Li_proxy", 0.20))
 
 
 for k in REF:
@@ -221,29 +224,36 @@ PROVINCES = {
     "Hebei":     (52.0, [("JiLu",     0.87, "JiLu_Baoding"),
                          ("Jin",       0.09, "Prov_Shanxi"),
                          ("Beijing",   0.04, "Prov_Beijing")]),
-    "Jiangsu":   (60.0, [("Zhongyuan",       0.25, "Zhongyuan_Heze"),
-                         ("Jianghuai",       0.55, "Jianghuai_Nanjing"),
-                         ("Wu",              0.20, "Wu_Suzhou")]),
+    # revision to Zhongyuan proxy
+    "Jiangsu":   (60.0, [("Zhongyuan",   0.25, "Zhongyuan_Huainan"),
+                         ("Jianghuai_Hongchao",   0.45, "Jianghuai_Nanjing"),
+                         ("Jianghuai_Nantong",   0.45, "Jianghuai_Nanjing"),
+                         ("Wu_Suzhou",   0.12, "Wu_Suzhou"),
+                         ("Wu_Changzhou", 0.08, "Wu_Changzhou")]),
     # Guangdong: subtract Hainan's ~4.8M Han (1982)
     "Guangdong": (51.2, [("Yue",             0.47, "Yue_Shunde"),
                          ("Hakka",           0.28, "Hakka_Meizhou"),
                          ("Teochew",         0.20, "Min_Teochew"),
                          ("Leizhou",         0.03, "Min_Leizhou"),
                          ("Other",           0.02, "Prov_Guangdong")]),
-    # Hainan: carved out; Hainanese proxied by Min_Leizhou (Qiong-Lei group)
-    "Hainan":    (4.8,  [("Hainanese",       0.72, "Min_Leizhou"),
-                         ("Hakka",           0.12, "Hakka_Heyuan"),
-                         ("Yue",             0.05, "Yue_Shunde"),
+    # Hainan: carved out; revised proxy
+    "Hainan":    (4.8,  [("Hainanese",       0.72, "Hainan_Hainanese"),
+                         ("Hakka",           0.12, "Hainan_Hakka"),
+                         ("Yue",             0.05, "Hainan_Yue"),
+                         ("Other",           0.11, "Hainan_Other")]),
                          ("Li_admix_proxy",  0.11, "Hainan_admixed")]),
     "Hunan":     (52.0, [("Xiang_New",       0.45, "Xiang_Xiangtan"),
                          ("Xiang_Old",       0.20, "Xiang_Shaoyang"),
                          ("SW_Mandarin",     0.25, "SW_Changde"),
                          ("Gan",             0.05, "Gan_Youxian"),
                          ("Hakka",           0.05, "Hakka_Yudu")]),
-    "Anhui":     (48.0, [("Zhongyuan",       0.45, "Zhongyuan_Huainan"),
-                         ("Jianghuai",       0.30, "Jianghuai_Hefei"),
-                         ("Gan",             0.15, "Gan_Susong"),
-                         ("Huizhou",         0.10, "Huizhou_Shexian")]),
+    # revision to Anhui
+    "Anhui":     (48.0, [("Zhongyuan",   0.45, "Zhongyuan_Huainan"),
+                         ("Jianghuai_Hongchao", 0.24, "Jianghuai_Hefei"),
+                         ("Jianghuai_Huangxiao", 0.05, "Jianghuai_Huanggang"),
+                         ("Gan",         0.14, "Gan_Susong"),
+                         ("Wu_Xuancheng", 0.06, "Wu_Quzhou"),   # proxy; no Anhui Wu profile
+                         ("Huizhou",     0.06, "Huizhou_Shexian")]),
     "Hubei":     (46.0, [("Jianghuai",       0.32, "Jianghuai_Huanggang"),
                          ("SW",              0.62, "Prov_Hubei"),
                          ("Gan",             0.06, "Gan_Chongyang")]),
