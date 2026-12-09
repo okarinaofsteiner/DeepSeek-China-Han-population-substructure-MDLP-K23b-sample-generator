@@ -218,14 +218,14 @@ print(f"Loaded {len(REF)} reference profiles.")
 # ============================================================
 PROVINCES = {
     # Sichuan with 1982 Chongqing retroactively subtracted
-    "Sichuan":   (69.9, [("SC_Chengdu_Chongqing1", 0.32, "Prov_Sichuan"),   # core Chengdu plain
-                         ("SC_Chengdu_Chongqing2", 0.20, "SW_Nanchong"),    # east-central basin
-                         ("SC_Chengdu_Chongqing3", 0.12, "SW_Guangan"),     # south-central
+    "Sichuan":   (69.9, [("SC_ChengYu1", 0.32, "Prov_Sichuan"),   # core Chengdu plain
+                         ("SC_ChengYu2", 0.20, "SW_Nanchong"),    # east-central basin
+                         ("SC_ChengYu3", 0.12, "SW_Guangan"),     # south-central
                          ("SC_Minjiang",          0.24, "SW_Meishan"),      # south/west, Min River valley
                          ("SC_Renfu",             0.07, "SW_Ziyang"),       # Tuo River valley
                          ("SC_Yamian",            0.05, "SW_Guangyuan")]),  # far west
     # 1982 Chongqing retroactive
-    "Chongqing": (26.1, [("CQ_Chengdu_Chongqing", 0.85, "Prov_Chongqing"),
+    "Chongqing": (26.1, [("CQ_ChengYu", 0.85, "Prov_Chongqing"),
                          ("CQ_Minjiang",          0.15, "SW_Meishan")]),
     "Shandong":  (74.0, [("SD_JiaoLiao", 0.38, "JiaoLiao_Yantai"),
                          ("SD_JiLu",     0.42, "JiLu_Jinan"),
