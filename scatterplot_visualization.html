@@ -1,6 +1,3 @@
-<!-- Vibe coded using Claude: https://claude.ai/chat/1b0df357-6e16-41b9-b30d-fa0c1c1f60d7 -->
-<!-- Run in https://codeshack.io/html-viewer/ for easy visualiation -->
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -29,6 +26,16 @@
         <option value="continuous">Continuous scale</option>
       </select>
     </label>
+    <!-- Shown only when the color variable is treated as discrete labels -->
+    <span id="hlWrap" style="display:none">
+      <label>Highlight: <select id="hlSel"></select></label>
+      <label>Others:
+        <select id="hlModeSel">
+          <option value="dim">Dimmed</option>
+          <option value="hide">Hidden</option>
+        </select>
+      </label>
+    </span>
     <label>Drag mode:
       <select id="modeSel">
         <option value="zoom">Box zoom</option>
@@ -49,6 +56,9 @@
     const ySel = document.getElementById('ySel');
     const cSel = document.getElementById('cSel');
     const kindSel = document.getElementById('kindSel');
+    const hlWrap = document.getElementById('hlWrap');
+    const hlSel = document.getElementById('hlSel');
+    const hlModeSel = document.getElementById('hlModeSel');
     const modeSel = document.getElementById('modeSel');
     const fileInput = document.getElementById('fileInput');
     const status = document.getElementById('status');
@@ -92,11 +102,38 @@
       return new Set(vals).size <= MAX_AUTO_CATEGORIES;
     }
 
+    // Keep the highlight dropdown in sync with the labels of the current color variable
+    let hlKeys = '';
+    function syncHighlightOptions(keyStrs) {
+      const sig = keyStrs.join('\u0000');
+      if (sig === hlKeys) return;
+      hlKeys = sig;
+      const prev = hlSel.value;
+      hlSel.innerHTML = '';
+      hlSel.add(new Option('(none)', ''));
+      keyStrs.forEach(k => hlSel.add(new Option(k, k)));
+      hlSel.value = keyStrs.includes(prev) ? prev : '';
+    }
+
+    // Clicking a point highlights its label; clicking it again clears the highlight
+    let clickBound = false;
+    function bindClick() {
+      if (clickBound) return;
+      clickBound = true;
+      document.getElementById('chart').on('plotly_click', ev => {
+        const key = ev.points[0].data.meta;
+        if (key === undefined) return;
+        hlSel.value = (hlSel.value === key) ? '' : key;
+        draw(false);
+      });
+    }
+
     function draw(resetView) {
       const xVar = xSel.value, yVar = ySel.value, cVar = cSel.value;
       const base = { mode: 'markers', type: 'scattergl' };
       let traces;
       let showLegend = false;
+      hlWrap.style.display = 'none';
 
       if (cVar === '(none)') {
         traces = [{
@@ -119,23 +156,37 @@
         const keys = [...groups.keys()].sort((a, b) =>
           String(a).localeCompare(String(b), undefined, { numeric: true }));
 
+        syncHighlightOptions(keys.map(String));
+        hlWrap.style.display = '';
+        const hl = hlSel.value;                    // '' means nothing highlighted
+        const hideOthers = hlModeSel.value === 'hide';
+
         traces = keys.map((key, j) => {
           const idx = groups.get(key);
+          const isHl = hl !== '' && String(key) === hl;
+          const isOther = hl !== '' && !isHl;
           return {
             ...base,
             x: idx.map(i => rows[i][xVar]),
             y: idx.map(i => rows[i][yVar]),
             name: `${key} (${idx.length})`,
+            meta: String(key),                     // used by the click handler
+            legendrank: j,                         // keep legend order when traces are reordered
+            visible: (isOther && hideOthers) ? 'legendonly' : true,
             marker: {
-              size: 7,
-              opacity: 0.85,
+              size: isHl ? 10 : isOther ? 5 : 7,
+              opacity: isOther ? 0.12 : isHl ? 1 : 0.85,
               color: categoryColor(j),
-              symbol: SYMBOLS[j % SYMBOLS.length]   // second cue besides color
+              symbol: SYMBOLS[j % SYMBOLS.length],  // second cue besides color
+              line: isHl ? { width: 1.5, color: '#000' } : { width: 0 }
             },
             text: idx.map(i => `sample ${i}`),
+            hoverinfo: isOther ? 'skip' : undefined,
             hovertemplate: `%{text}<br>${cVar}: ${key}<br>${xVar}: %{x}<br>${yVar}: %{y}<extra></extra>`
           };
         });
+        // Draw the highlighted trace last so it sits on top of the others
+        if (hl !== '') traces.sort((a, b) => (a.meta === hl) - (b.meta === hl));
         showLegend = true;
 
       } else {
@@ -169,10 +220,15 @@
       };
 
       Plotly.react('chart', traces, layout, { scrollZoom: true, responsive: true });
+      bindClick();
     }
 
     [xSel, ySel, cSel, kindSel].forEach(s =>
-      s.addEventListener('change', () => draw(s === xSel || s === ySel)));
+      s.addEventListener('change', () => {
+        if (s === cSel || s === kindSel) hlSel.value = '';   // new labels, so clear the highlight
+        draw(s === xSel || s === ySel);
+      }));
+    [hlSel, hlModeSel].forEach(s => s.addEventListener('change', () => draw(false)));
     modeSel.addEventListener('change', () => Plotly.relayout('chart', { dragmode: modeSel.value }));
 
     function parseCsv(source) {
